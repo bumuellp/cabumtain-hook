@@ -41,11 +41,17 @@ mkdir -p "$CACHE_DIR"
 
 # Validate the FULL rendered production overlay (The Whole Picture)
 if [ -n "$KUSTOMIZE_CMD" ] && [ -d "k8s/overlays/production" ]; then
+    kustomize_args=(build k8s/overlays/production)
+    if grep -rqE '^[[:space:]]*helmCharts:' k8s/ 2>/dev/null; then
+        require_tool helm 'helm is required when Kustomize uses helmCharts.' >/dev/null
+        kustomize_args+=(--enable-helm)
+    fi
+
     echo "Running Kustomize render + Kubeconform schema validation ($K8S_VER)..."
-    "$KUSTOMIZE_CMD" build k8s/overlays/production | "$KUBECONFORM_CMD" -summary -cache "$CACHE_DIR" -kubernetes-version "$K8S_VER" -schema-location default -schema-location "$SCHEMA_CRD" -ignore-missing-schemas -
+    "$KUSTOMIZE_CMD" "${kustomize_args[@]}" | "$KUBECONFORM_CMD" -summary -cache "$CACHE_DIR" -kubernetes-version "$K8S_VER" -schema-location default -schema-location "$SCHEMA_CRD" -ignore-missing-schemas -
 
     echo "Running Kube-score best-practice audit on rendered production manifests ($K8S_MIN)..."
-    "$KUSTOMIZE_CMD" build k8s/overlays/production | "$KUBESCORE_CMD" score --kubernetes-version "$K8S_MIN" -
+    "$KUSTOMIZE_CMD" "${kustomize_args[@]}" | "$KUBESCORE_CMD" score --kubernetes-version "$K8S_MIN" -
 elif [ "${#k8s_files[@]}" -gt 0 ]; then
     echo "Running Kubeconform schema validation on staged files ($K8S_VER)..."
     "$KUBECONFORM_CMD" -summary -cache "$CACHE_DIR" -kubernetes-version "$K8S_VER" -schema-location default -schema-location "$SCHEMA_CRD" -ignore-missing-schemas "${k8s_files[@]}"
