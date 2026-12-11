@@ -23,6 +23,8 @@ Modular, production-grade Git and `pre-commit` hooks for linting, secrets scanni
 | **`act-integration-test`** | `pre-push`, `manual` | Runs local GitHub Actions workflow integration tests with `act` before push. | `act` (or `gh act`), Docker |
 | **`tofu-fmt`** | `commit` | Formats OpenTofu & Terraform files using `tofu fmt` (or `terraform fmt`). | `tofu` / `terraform` |
 | **`js-lint`** | `commit` | Lints JavaScript & TypeScript files using Oxlint (auto-enables `--type-aware` if `oxlint-tsgolint` is installed). | `oxlint` |
+| **`ts-typecheck`** | `commit` | Runs the npm `typecheck` script (e.g. `astro check`, `tsc --noEmit`) or falls back to local `tsc --noEmit` for each npm project with changed files. Override the script name with `TS_TYPECHECK_SCRIPT`. | `npm`, project `node_modules` |
+| **`js-tests`** | `commit` | Runs the npm `test` script (e.g. `vitest run`) for each npm project with changed files; stdin is detached so watch-mode runners exit. Override with `JS_TESTS_SCRIPT`. | `npm`, project `node_modules` |
 | **`aislop`** | `commit` | Scans staged changes for AI-generated slop and placeholders (`aislop scan --staged`). | `aislop` (or `npx`) |
 | **`pre-commit-all`** | `commit` | Sequential runner executing all modular checks. | POSIX shell |
 
@@ -62,6 +64,16 @@ repos:
       - id: act-integration-test
         # Optional custom workflow or job arguments:
         # args: [-W, .github/workflows/integration-tests.yml]
+```
+
+### Node.js Projects (`js-lint`, `ts-typecheck`, `js-tests`)
+
+`ts-typecheck` and `js-tests` find the npm project (nearest `package.json`) of each changed file and run its scripts there, so monorepos with several projects work. They need installed dependencies: locally a missing `node_modules` fails with an `npm ci` hint; in CI (`CI=true`) it is skipped, because the shared `pre-commit` action does not install npm dependencies. Run these checks in CI with the reusable `node-ci.yml` workflow from [`lights-camera-bum-action`](https://github.com/bumuellp/lights-camera-bum-action).
+
+```yaml
+      - id: js-lint
+      - id: ts-typecheck   # npm run typecheck, e.g. "astro check" or "tsc --noEmit"
+      - id: js-tests       # npm run test, e.g. "vitest run"
 ```
 
 ### Installation
