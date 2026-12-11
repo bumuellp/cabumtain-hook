@@ -138,6 +138,22 @@
   language: script
   files: \.(js|jsx|mjs|cjs|ts|tsx|mts|cts)$
 
+- id: ts-typecheck
+  name: TypeScript Type Check
+  description: Runs the npm "typecheck" script (or tsc --noEmit) for each npm project with changed files.
+  entry: hooks/ts-typecheck.sh
+  language: script
+  require_serial: true
+  files: (\.(ts|tsx|mts|cts|js|jsx|mjs|cjs|svelte|astro|vue)|(^|/)(package\.json|package-lock\.json|tsconfig[^/]*\.json))$
+
+- id: js-tests
+  name: JS/TS Unit Tests
+  description: Runs the npm "test" script (e.g. vitest run) for each npm project with changed files.
+  entry: hooks/js-tests.sh
+  language: script
+  require_serial: true
+  files: (\.(ts|tsx|mts|cts|js|jsx|mjs|cjs|svelte|astro|vue)|(^|/)(package\.json|package-lock\.json|tsconfig[^/]*\.json))$
+
 - id: aislop
   name: Catch AI Slop (aislop)
   description: Scans staged changes for AI-generated slop, dead code, and placeholders using aislop.

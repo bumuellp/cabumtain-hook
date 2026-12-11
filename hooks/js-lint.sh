@@ -12,29 +12,13 @@ js_files=()
 
 is_js_ts_file() {
     local file_path="$1"
+    is_vendored_path "$file_path" && return 1
     case "$file_path" in
-    node_modules/* | */node_modules/* | dist/* | */dist/* | build/* | */build/* | coverage/* | */coverage/*)
-        return 1
-        ;;
     *.js | *.jsx | *.mjs | *.cjs | *.ts | *.tsx | *.mts | *.cts)
         return 0
         ;;
     esac
     return 1
-}
-
-find_project_root() {
-    local file_path="$1"
-    local dir
-    dir="$(dirname "$file_path")"
-    while [ "$dir" != "." ] && [ "$dir" != "/" ] && [ -n "$dir" ]; do
-        if [ -f "$dir/.oxlintrc.json" ] || [ -f "$dir/oxlint.config.ts" ] || [ -f "$dir/oxlint.config.mjs" ] || [ -f "$dir/package.json" ]; then
-            printf '%s\n' "$dir"
-            return 0
-        fi
-        dir="$(dirname "$dir")"
-    done
-    printf '%s\n' "."
 }
 
 while IFS= read -r -d '' file_path; do
@@ -51,7 +35,7 @@ project_roots=()
 file_projects=()
 
 for file_path in "${js_files[@]}"; do
-    proj="$(find_project_root "$file_path")"
+    proj="$(find_project_root "$file_path" .oxlintrc.json oxlint.config.ts oxlint.config.mjs package.json)"
     file_projects+=("$proj")
     if [ -z "${seen_projects[$proj]+x}" ]; then
         seen_projects["$proj"]=1
