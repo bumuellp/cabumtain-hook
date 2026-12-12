@@ -140,3 +140,35 @@ def test_js_lint_missing_tool_fails_hard(tmp_path):
     )
     assert result.returncode == 1
     assert "oxlint" in result.stderr.lower()
+
+
+def test_js_lint_includes_component_files(tmp_path):
+    proj = tmp_path / "site"
+    (proj / "src").mkdir(parents=True)
+    (proj / "package.json").write_text('{"name":"site"}\n', encoding="utf-8")
+    for name in ("App.svelte", "index.astro", "Card.vue", "notes.md"):
+        (proj / "src" / name).write_text("<p>x</p>\n", encoding="utf-8")
+
+    mock_bin = tmp_path / "bin"
+    mock_bin.mkdir()
+    log_file = tmp_path / "oxlint.log"
+    mock_oxlint = mock_bin / "oxlint"
+    mock_oxlint.write_text(
+        f'#!/usr/bin/env bash\necho "$*" >> "{log_file}"\nexit 0\n',
+        encoding="utf-8",
+    )
+    mock_oxlint.chmod(0o755)
+
+    files = [f"site/src/{n}" for n in ("App.svelte", "index.astro", "Card.vue", "notes.md")]
+    result = subprocess.run(
+        ["bash", str(JS_LINT_SCRIPT), *files],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=False,
+        env=_minimal_env(mock_bin, tmp_path),
+    )
+    assert result.returncode == 0, result.stderr
+    assert log_file.read_text(encoding="utf-8").splitlines() == [
+        "src/App.svelte src/index.astro src/Card.vue"
+    ]
