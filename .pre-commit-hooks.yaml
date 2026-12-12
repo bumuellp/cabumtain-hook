@@ -133,10 +133,10 @@
 
 - id: js-lint
   name: JS/TS Lint (Oxlint)
-  description: Lints JavaScript and TypeScript files with Oxlint (auto-enabling type-aware rules when oxlint-tsgolint is installed).
+  description: Lints JS/TS files and Svelte, Astro and Vue component scripts with Oxlint (type-aware when oxlint-tsgolint is installed).
   entry: hooks/js-lint.sh
   language: script
-  files: \.(js|jsx|mjs|cjs|ts|tsx|mts|cts)$
+  files: \.(js|jsx|mjs|cjs|ts|tsx|mts|cts|svelte|astro|vue)$
 
 - id: ts-typecheck
   name: TypeScript Type Check

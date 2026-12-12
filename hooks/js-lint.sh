@@ -14,7 +14,7 @@ is_js_ts_file() {
     local file_path="$1"
     is_vendored_path "$file_path" && return 1
     case "$file_path" in
-    *.js | *.jsx | *.mjs | *.cjs | *.ts | *.tsx | *.mts | *.cts)
+    *.js | *.jsx | *.mjs | *.cjs | *.ts | *.tsx | *.mts | *.cts | *.svelte | *.astro | *.vue)
         return 0
         ;;
     esac
