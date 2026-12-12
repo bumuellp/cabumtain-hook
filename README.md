@@ -76,7 +76,7 @@ repos:
       - id: js-tests       # npm run test, e.g. "vitest run"
 ```
 
-`js-lint` also lints the script blocks of `.svelte`, `.astro` and `.vue` components (since v1.10.1). Oxlint applies its type-aware rules (`--type-aware`) to `.js`/`.ts` files only; component scripts get the other rules. To keep linting plain JS/TS files only, override the pattern:
+`js-lint` also lints the script blocks of `.svelte`, `.astro` and `.vue` components (since v1.10.1). Oxlint applies its type-aware rules (`--type-aware`) to plain JS/TS files only (`.js`, `.ts`, `.tsx`, `.mts`, …); component scripts get the other rules. To keep linting plain JS/TS files only, override the pattern:
 
 ```yaml
       - id: js-lint
