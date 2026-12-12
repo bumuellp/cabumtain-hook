@@ -76,6 +76,13 @@ repos:
       - id: js-tests       # npm run test, e.g. "vitest run"
 ```
 
+`js-lint` also lints the script blocks of `.svelte`, `.astro` and `.vue` components (since v1.10.1). Oxlint applies its type-aware rules (`--type-aware`) to `.js`/`.ts` files only; component scripts get the other rules. To keep linting plain JS/TS files only, override the pattern:
+
+```yaml
+      - id: js-lint
+        files: \.(js|jsx|mjs|cjs|ts|tsx|mts|cts)$
+```
+
 ### Installation
 
 Enable `pre-commit`, `commit-msg`, and `pre-push` stages in your local repository clone:
@@ -87,7 +94,7 @@ pre-commit install --hook-type pre-commit --hook-type commit-msg --hook-type pre
 
 ## 🧪 Testing
 
-This repository includes a 33-test suite executed via `pytest`, verifying:
+This repository includes a `pytest` suite (`uv run pytest tests -q`), verifying:
 - Git ref push parsing and SemVer tag immutability logic.
 - Conventional Commit message formats, ignored prefixes, and length restrictions.
 - `act` invocation, Docker daemon detection, workflow discovery, and CI recursion prevention.
