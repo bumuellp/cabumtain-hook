@@ -22,7 +22,7 @@ Modular, production-grade Git and `pre-commit` hooks for linting, secrets scanni
 | **`tag-immutability-guard`** | `pre-push` | Prevents mutating or deleting existing remote SemVer release tags (`v*.*.*`). | `git`, bash |
 | **`act-integration-test`** | `pre-push`, `manual` | Runs local GitHub Actions workflow integration tests with `act` before push. | `act` (or `gh act`), Docker |
 | **`tofu-fmt`** | `commit` | Formats OpenTofu & Terraform files using `tofu fmt` (or `terraform fmt`). | `tofu` / `terraform` |
-| **`js-lint`** | `commit` | Lints JavaScript & TypeScript files using Oxlint (auto-enables `--type-aware` if `oxlint-tsgolint` is installed). | `oxlint` |
+| **`js-lint`** | `commit` | Lints JavaScript & TypeScript files and the script blocks of Svelte, Astro & Vue components using Oxlint (auto-enables `--type-aware` if `oxlint-tsgolint` is installed). | `oxlint` |
 | **`ts-typecheck`** | `commit` | Runs the npm `typecheck` script (e.g. `astro check`, `tsc --noEmit`) or falls back to local `tsc --noEmit` for each npm project with changed files. Override the script name with `TS_TYPECHECK_SCRIPT`. | `npm`, project `node_modules` |
 | **`js-tests`** | `commit` | Runs the npm `test` script (e.g. `vitest run`) for each npm project with changed files; stdin is detached so watch-mode runners exit. Override with `JS_TESTS_SCRIPT`. | `npm`, project `node_modules` |
 | **`aislop`** | `commit` | Scans staged changes for AI-generated slop and placeholders (`aislop scan --staged`). | `aislop` (or `npx`) |
@@ -76,6 +76,13 @@ repos:
       - id: js-tests       # npm run test, e.g. "vitest run"
 ```
 
+`js-lint` also lints the script blocks of `.svelte`, `.astro` and `.vue` components (since v1.11.0). Oxlint applies its type-aware rules (`--type-aware`) to `.js`/`.ts` files only; component scripts get the other rules. To keep linting plain JS/TS files only, override the pattern:
+
+```yaml
+      - id: js-lint
+        files: \.(js|jsx|mjs|cjs|ts|tsx|mts|cts)$
+```
+
 ### Installation
 
 Enable `pre-commit`, `commit-msg`, and `pre-push` stages in your local repository clone:
@@ -87,7 +94,7 @@ pre-commit install --hook-type pre-commit --hook-type commit-msg --hook-type pre
 
 ## 🧪 Testing
 
-This repository includes a 33-test suite executed via `pytest`, verifying:
+This repository includes a `pytest` suite (`uv run pytest tests -q`), verifying:
 - Git ref push parsing and SemVer tag immutability logic.
 - Conventional Commit message formats, ignored prefixes, and length restrictions.
 - `act` invocation, Docker daemon detection, workflow discovery, and CI recursion prevention.
