@@ -172,3 +172,34 @@ def test_js_lint_includes_component_files(tmp_path):
     assert log_file.read_text(encoding="utf-8").splitlines() == [
         "src/App.svelte src/index.astro src/Card.vue"
     ]
+
+
+def test_js_lint_skips_vendored_component_files(tmp_path):
+    proj = tmp_path / "site"
+    for rel in ("node_modules/lib/Widget.svelte", "dist/index.astro", "src/App.vue"):
+        path = proj / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("<p>x</p>\n", encoding="utf-8")
+    (proj / "package.json").write_text('{"name":"site"}\n', encoding="utf-8")
+
+    mock_bin = tmp_path / "bin"
+    mock_bin.mkdir()
+    log_file = tmp_path / "oxlint.log"
+    mock_oxlint = mock_bin / "oxlint"
+    mock_oxlint.write_text(
+        f'#!/usr/bin/env bash\necho "$*" >> "{log_file}"\nexit 0\n',
+        encoding="utf-8",
+    )
+    mock_oxlint.chmod(0o755)
+
+    files = ["site/node_modules/lib/Widget.svelte", "site/dist/index.astro", "site/src/App.vue"]
+    result = subprocess.run(
+        ["bash", str(JS_LINT_SCRIPT), *files],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=False,
+        env=_minimal_env(mock_bin, tmp_path),
+    )
+    assert result.returncode == 0, result.stderr
+    assert log_file.read_text(encoding="utf-8").splitlines() == ["src/App.vue"]
