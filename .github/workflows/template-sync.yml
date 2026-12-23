@@ -16,7 +16,7 @@ permissions:
 jobs:
   sync:
     # Renovate updates this pin; syncs keep each repository's own.
-    uses: bumuellp/lights-camera-bum-action/.github/workflows/template-sync.yml@977ca7a9f88eb78fe6f48325f50af1d459926c1b
+    uses: bumuellp/lights-camera-bum-action/.github/workflows/template-sync.yml@0380e348796f8e931217e73a8935b7442f349f21 # v1.21.0
     with:
       source-repo: bumuellp/boilerbum
       # Opt out of auto-merge per repository: set the repository variable TEMPLATE_SYNC_AUTOMERGE=false
