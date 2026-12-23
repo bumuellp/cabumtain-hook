@@ -10,6 +10,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 if [ -d "tests" ]; then
     echo "=== Running Python Unit Tests ==="
+    clear_git_env
     UV_CMD="$(find_tool uv || true)"
     if [ -n "$UV_CMD" ] && [ -f "pyproject.toml" ]; then
         "$UV_CMD" run pytest tests/ -q

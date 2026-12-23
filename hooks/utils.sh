@@ -85,6 +85,13 @@ require_tool() {
     fi
 }
 
+# Git tells hooks which repository and index they run for. Tools that create or clone
+# repositories would then write into the index of the commit in progress, so call this
+# before running them. Staged files can no longer be listed reliably afterwards.
+clear_git_env() {
+    unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX
+}
+
 get_target_files() {
     if [ "$#" -gt 0 ]; then
         printf '%s\0' "$@"
