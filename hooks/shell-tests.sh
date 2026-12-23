@@ -52,4 +52,5 @@ if [ -z "$BATS_CMD" ]; then
     exit 0
 fi
 
+clear_git_env
 "$BATS_CMD" "${bats_files[@]}"

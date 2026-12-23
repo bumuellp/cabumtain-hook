@@ -42,6 +42,9 @@ done
 TRIVY_INSTALL_MSG=$(printf "trivy binary is not installed or not found in PATH.\n       Install via: curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b ~/.local/bin")
 TRIVY_CMD="$(require_tool trivy "$TRIVY_INSTALL_MSG")"
 
+# Trivy clones remote modules
+clear_git_env
+
 # Execute corresponding scan mode
 case "$MODE" in
 config)

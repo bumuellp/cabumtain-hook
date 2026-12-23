@@ -16,6 +16,7 @@ SCRIPT_NAME="${JS_TESTS_SCRIPT:-test}"
 
 mapfile -t project_roots < <(collect_node_project_roots "$@")
 [ "${#project_roots[@]}" -eq 0 ] && exit 0
+clear_git_env
 
 status=0
 for proj in "${project_roots[@]}"; do
