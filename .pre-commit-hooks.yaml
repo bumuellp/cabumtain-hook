@@ -72,6 +72,8 @@
   description: Validates Kubernetes manifests with Kustomize, Kubeconform, and Kube-score.
   entry: hooks/k8s-validate.sh
   language: script
+  # Every run renders the whole overlay, and parallel runs clash while pulling Helm charts
+  require_serial: true
   files: (^|/)k8s/.*\.(ya?ml)$
 
 - id: trivy-config

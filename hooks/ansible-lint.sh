@@ -4,7 +4,30 @@
 # ==============================================================================
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "${BASH_SOURCE[0]%/*}" && pwd)"
+# shellcheck source=hooks/utils.sh
+. "$SCRIPT_DIR/utils.sh"
+
+# Lists the collections and roles that the playbooks need, in the usual places for Ansible projects.
+requirements_files() {
+    local file
+    for file in {,ansible/}{,collections/,roles/}requirements.{yml,yaml}; do
+        if [ -f "$file" ]; then
+            printf '%s\n' "$file"
+        fi
+    done
+}
+
 run_playbook_checks() {
+    local requirements=() file
+    mapfile -t requirements < <(requirements_files)
+    if auto_install_enabled && command -v ansible-galaxy >/dev/null 2>&1; then
+        for file in "${requirements[@]}"; do
+            echo "=== Installing Ansible requirements from $file ==="
+            ansible-galaxy install -r "$file"
+        done
+    fi
+
     local inventory_arg=()
     if [ -f "ansible/inventory.example.ini" ]; then
         inventory_arg=(-i ansible/inventory.example.ini)
@@ -21,7 +44,14 @@ run_playbook_checks() {
                 continue
                 ;;
             esac
-            ansible-playbook "${inventory_arg[@]}" "$playbook" --syntax-check >/dev/null
+            if ! ansible-playbook "${inventory_arg[@]}" "$playbook" --syntax-check >/dev/null; then
+                if ! auto_install_enabled; then
+                    for file in "${requirements[@]}"; do
+                        log_error "If a collection or role is missing, run: ansible-galaxy install -r $file"
+                    done
+                fi
+                exit 1
+            fi
             echo "  [✓] Syntax valid: $playbook"
         done
     else
@@ -43,6 +73,8 @@ run_collection_checks() {
     fi
 }
 
+# ansible-galaxy clones git repositories
+clear_git_env
 if [ -d "ansible" ]; then
     run_playbook_checks
 elif [ -f "galaxy.yml" ] || [ -f "galaxy.yaml" ]; then

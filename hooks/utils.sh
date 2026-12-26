@@ -15,6 +15,11 @@ log_error() {
     echo "ERROR: $*" >&2
 }
 
+# Hooks install missing tools and dependencies only in CI, or locally when asked to.
+auto_install_enabled() {
+    [ "${CI:-false}" = "true" ] || [ "${CABUMTAIN_AUTO_INSTALL:-false}" = "true" ]
+}
+
 _mise_spec_for_tool() {
     local name="$1"
     local repo_root
@@ -50,7 +55,7 @@ find_tool() {
     elif [ -x "$HOME/.local/bin/$name" ]; then
         echo "$HOME/.local/bin/$name"
         return 0
-    elif [ "${CI:-false}" = "true" ] || [ "${CABUMTAIN_AUTO_INSTALL:-false}" = "true" ]; then
+    elif auto_install_enabled; then
         if command -v mise >/dev/null 2>&1; then
             local spec bin_path
             if spec="$(_mise_spec_for_tool "$name")"; then

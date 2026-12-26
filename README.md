@@ -14,7 +14,7 @@ Modular, production-grade Git and `pre-commit` hooks for linting, secrets scanni
 | **`shell-tests`** | `commit` | Runs Bats (`.bats`) shell unit tests if `tests/` or `test/` contains `.bats` files. | `bats` (auto-bootstrapped) |
 | **`yaml-xml-lint`** | `commit` | Lints YAML with `yamllint` (ignores SOPS `.enc.yml`) and parses XML. | `yamllint`, `python3` |
 | **`python-tests`** | `commit` | Runs Python unit tests (`pytest` via `uv` or `.venv`) if `tests/` exists. | `uv` / `pytest` / `python3` |
-| **`ansible-lint`** | `commit` | Validates Ansible playbook syntax and runs `ansible-lint`. | `ansible-lint` |
+| **`ansible-lint`** | `commit` | Validates Ansible playbook syntax and runs `ansible-lint`. In CI, it first installs the collections and roles from `requirements.yml`. | `ansible-lint` |
 | **`k8s-validate`** | `commit` | Kubernetes manifest validation using Kustomize, Kubeconform, and Kube-score. | `kustomize`, `kubeconform`, `kube-score` |
 | **`trivy-config`** | `commit` | Scans Dockerfiles, Kubernetes manifests, and IaC for security misconfigurations. | `trivy` |
 | **`trivy-fs`** | `commit` | Scans filesystem dependencies, lockfiles, and code for CVEs, secrets, and licenses. | `trivy` |
@@ -82,6 +82,24 @@ repos:
       - id: js-lint
         files: \.(js|jsx|mjs|cjs|ts|tsx|mts|cts)$
 ```
+
+### Ansible Projects (`ansible-lint`)
+
+List the collections and roles that your playbooks need in Ansible's standard [`requirements.yml`](https://docs.ansible.com/ansible/latest/collections_guide/collections_installing.html#install-multiple-collections-with-a-requirements-file). Any source that `ansible-galaxy` supports works, for example Ansible Galaxy or a git repository:
+
+```yaml
+---
+collections:
+  - name: community.general
+    version: ">=10.0.0"
+  - name: https://github.com/example/my-collection.git
+    type: git
+    version: v1.2.0
+roles:
+  - name: geerlingguy.docker
+```
+
+The hook looks for `requirements.yml` in the repository root and in `ansible/`, and in the subfolders `collections/` and `roles/` of both. In CI (`CI=true`) or with `CABUMTAIN_AUTO_INSTALL=true`, it installs them before the checks. Otherwise it changes nothing on your machine and only prints the install command when a syntax check fails.
 
 ### Installation
 
