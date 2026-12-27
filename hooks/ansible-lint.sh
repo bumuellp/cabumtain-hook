@@ -18,13 +18,21 @@ requirements_files() {
     done
 }
 
+require_ansible_lint() {
+    require_tool ansible-lint "ansible-lint is required. Install via: mise use -g pipx:ansible-lint"
+}
+
 run_playbook_checks() {
-    local requirements=() file
+    local playbook_cmd galaxy_cmd lint_cmd requirements=() file
+    playbook_cmd="$(require_tool ansible-playbook 'ansible-playbook is required. Install via: mise use -g pipx:ansible-core')"
+    lint_cmd="$(require_ansible_lint)"
+
     mapfile -t requirements < <(requirements_files)
-    if auto_install_enabled && command -v ansible-galaxy >/dev/null 2>&1; then
+    if auto_install_enabled && [ "${#requirements[@]}" -gt 0 ]; then
+        galaxy_cmd="$(require_tool ansible-galaxy 'ansible-galaxy is required to install the Ansible requirements.')"
         for file in "${requirements[@]}"; do
             echo "=== Installing Ansible requirements from $file ==="
-            ansible-galaxy install -r "$file"
+            "$galaxy_cmd" install -r "$file"
         done
     fi
 
@@ -35,42 +43,34 @@ run_playbook_checks() {
         inventory_arg=(-i ansible/inventory.ini)
     fi
 
-    if command -v ansible-playbook >/dev/null 2>&1; then
-        echo "=== Running Ansible Syntax Validation ==="
-        for playbook in ansible/*.yml ansible/*.yaml; do
-            [ -f "$playbook" ] || continue
-            case "$(basename "$playbook")" in
-            requirements.yml | requirements.yaml | galaxy.yml | galaxy.yaml)
-                continue
-                ;;
-            esac
-            if ! ansible-playbook "${inventory_arg[@]}" "$playbook" --syntax-check >/dev/null; then
-                if ! auto_install_enabled; then
-                    for file in "${requirements[@]}"; do
-                        log_error "If a collection or role is missing, run: ansible-galaxy install -r $file"
-                    done
-                fi
-                exit 1
+    echo "=== Running Ansible Syntax Validation ==="
+    for playbook in ansible/*.yml ansible/*.yaml; do
+        [ -f "$playbook" ] || continue
+        case "$(basename "$playbook")" in
+        requirements.yml | requirements.yaml | galaxy.yml | galaxy.yaml)
+            continue
+            ;;
+        esac
+        if ! "$playbook_cmd" "${inventory_arg[@]}" "$playbook" --syntax-check >/dev/null; then
+            if ! auto_install_enabled; then
+                for file in "${requirements[@]}"; do
+                    log_error "If a collection or role is missing, run: ansible-galaxy install -r $file"
+                done
             fi
-            echo "  [✓] Syntax valid: $playbook"
-        done
-    else
-        echo "Notice: ansible-playbook not found. Skipping Ansible syntax check."
-    fi
+            exit 1
+        fi
+        echo "  [✓] Syntax valid: $playbook"
+    done
 
-    if command -v ansible-lint >/dev/null 2>&1; then
-        echo "=== Running ansible-lint ==="
-        ansible-lint ansible/
-    fi
+    echo "=== Running ansible-lint ==="
+    "$lint_cmd" ansible/
 }
 
 run_collection_checks() {
-    if command -v ansible-lint >/dev/null 2>&1; then
-        echo "=== Running ansible-lint (collection) ==="
-        ansible-lint
-    else
-        echo "Notice: ansible-lint not found. Skipping collection lint."
-    fi
+    local lint_cmd
+    lint_cmd="$(require_ansible_lint)"
+    echo "=== Running ansible-lint (collection) ==="
+    "$lint_cmd"
 }
 
 # ansible-galaxy clones git repositories

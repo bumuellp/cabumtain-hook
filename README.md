@@ -14,7 +14,7 @@ Modular, production-grade Git and `pre-commit` hooks for linting, secrets scanni
 | **`shell-tests`** | `commit` | Runs Bats (`.bats`) shell unit tests if `tests/` or `test/` contains `.bats` files. | `bats` (auto-bootstrapped) |
 | **`yaml-xml-lint`** | `commit` | Lints YAML with `yamllint` (ignores SOPS `.enc.yml`) and parses XML. | `yamllint`, `python3` |
 | **`python-tests`** | `commit` | Runs Python unit tests (`pytest` via `uv` or `.venv`) if `tests/` exists. | `uv` / `pytest` / `python3` |
-| **`ansible-lint`** | `commit` | Validates Ansible playbook syntax and runs `ansible-lint`. In CI, it first installs the collections and roles from `requirements.yml`. | `ansible-lint` |
+| **`ansible-lint`** | `commit` | Validates Ansible playbook syntax and runs `ansible-lint`. In CI, it first installs the collections and roles from `requirements.yml`. | `ansible-lint`, `ansible-playbook` |
 | **`k8s-validate`** | `commit` | Kubernetes manifest validation using Kustomize, Kubeconform, and Kube-score. | `kustomize`, `kubeconform`, `kube-score` |
 | **`trivy-config`** | `commit` | Scans Dockerfiles, Kubernetes manifests, and IaC for security misconfigurations. | `trivy` |
 | **`trivy-fs`** | `commit` | Scans filesystem dependencies, lockfiles, and code for CVEs, secrets, and licenses. | `trivy` |
@@ -100,6 +100,10 @@ roles:
 ```
 
 The hook looks for `requirements.yml` in the repository root and in `ansible/`, and in the subfolders `collections/` and `roles/` of both. In CI (`CI=true`) or with `CABUMTAIN_AUTO_INSTALL=true`, it installs them before the checks. Otherwise it changes nothing on your machine and only prints the install command when a syntax check fails.
+
+### Missing Tools
+
+In CI (`CI=true`) or with `CABUMTAIN_AUTO_INSTALL=true`, the hooks install missing tools with [mise](https://mise.jdx.dev), in the versions from this repository's [`mise.toml`](mise.toml). Otherwise `ansible-lint`, `shell-lint` and `tofu-fmt` fail when a tool is missing and print the install command. A skipped check would look like a passed one, because `pre-commit` hides the output of hooks that pass.
 
 ### Installation
 

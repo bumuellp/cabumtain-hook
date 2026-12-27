@@ -26,8 +26,8 @@ done < <(get_target_files "$@")
 
 TOFU_CMD="$(find_tool tofu || find_tool terraform || true)"
 if [ -z "$TOFU_CMD" ]; then
-    log_warn "Neither 'tofu' nor 'terraform' was found in PATH. Skipping tofu format check."
-    exit 0
+    log_error "tofu (or terraform) is required to format OpenTofu files. Install via: mise use -g opentofu"
+    exit 1
 fi
 
 "$TOFU_CMD" fmt "${tofu_files[@]}"

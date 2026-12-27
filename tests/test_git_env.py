@@ -33,7 +33,8 @@ def test_commit_in_worktree_contains_only_staged_files(tmp_path, hook, tool):
     stub.write_text(LEAK)
     stub.chmod(0o755)
     if tool == "ansible-galaxy":
-        (stub.parent / "ansible-lint").symlink_to(stub)
+        for name in ("ansible-lint", "ansible-playbook"):
+            (stub.parent / name).symlink_to(stub)
     git_hook = tmp_path / "git-hooks" / "pre-commit"
     git_hook.parent.mkdir()
     git_hook.write_text(f"#!/bin/sh\nexec {HOOKS}/{hook}\n")

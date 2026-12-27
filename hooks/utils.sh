@@ -31,7 +31,7 @@ _mise_spec_for_tool() {
     case "$name" in
     tofu) key="opentofu" ;;
     yamllint | pytest | ansible-lint) key="pipx:${name}" ;;
-    ansible-playbook) key="pipx:ansible-core" ;;
+    ansible-playbook | ansible-galaxy) key="pipx:ansible-core" ;;
     esac
 
     local ver
