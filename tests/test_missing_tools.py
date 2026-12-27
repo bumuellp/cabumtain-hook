@@ -16,6 +16,7 @@ BASICS = ["bash", "env", "dirname", "basename", "head", "grep", "awk", "git"]
         (["shell-lint.sh", "a.sh"], ["shellcheck"], "shfmt"),
         (["shell-lint.sh", "a.sh"], ["shfmt"], "shellcheck"),
         (["tofu-fmt.sh", "main.tf"], [], "tofu"),
+        (["packer-lint.sh", "image.pkr.hcl"], [], "packer"),
         (["ansible-lint.sh"], ["ansible-lint"], "ansible-playbook"),
         (["ansible-lint.sh"], ["ansible-playbook"], "ansible-lint"),
     ],
@@ -25,6 +26,7 @@ def test_fails_when_a_tool_is_missing(tmp_path, command, available, missing):
     (tmp_path / "ansible" / "site.yml").write_text("---\n")
     (tmp_path / "a.sh").write_text("#!/bin/sh\n")
     (tmp_path / "main.tf").write_text("")
+    (tmp_path / "image.pkr.hcl").write_text("")
     res = _run(tmp_path, command, available)
     assert res.returncode == 1
     assert f"ERROR: {missing}" in res.stderr
@@ -38,7 +40,9 @@ def test_fails_in_a_collection_without_ansible_lint(tmp_path):
     assert "ERROR: ansible-lint" in res.stderr
 
 
-@pytest.mark.parametrize("hook", ["shell-lint.sh", "tofu-fmt.sh", "ansible-lint.sh"])
+@pytest.mark.parametrize(
+    "hook", ["shell-lint.sh", "tofu-fmt.sh", "packer-lint.sh", "ansible-lint.sh"]
+)
 def test_needs_no_tools_when_there_is_nothing_to_check(tmp_path, hook):
     assert _run(tmp_path, [hook], []).returncode == 0
 
