@@ -28,16 +28,13 @@ done < <(get_target_files "$@")
 
 [ "${#shell_files[@]}" -eq 0 ] && exit 0
 
-SHFMT_CMD="$(find_tool shfmt || true)"
-if [ -n "$SHFMT_CMD" ]; then
-    if [ -f ".editorconfig" ]; then
-        "$SHFMT_CMD" -l -w "${shell_files[@]}"
-    else
-        "$SHFMT_CMD" -i 0 -l -w "${shell_files[@]}"
-    fi
+SHFMT_CMD="$(require_tool shfmt 'shfmt is required to format shell scripts. Install via: mise use -g shfmt')"
+SHELLCHECK_CMD="$(require_tool shellcheck 'shellcheck is required to lint shell scripts. Install via: mise use -g shellcheck')"
+
+if [ -f ".editorconfig" ]; then
+    "$SHFMT_CMD" -l -w "${shell_files[@]}"
+else
+    "$SHFMT_CMD" -i 0 -l -w "${shell_files[@]}"
 fi
 
-SHELLCHECK_CMD="$(find_tool shellcheck || true)"
-if [ -n "$SHELLCHECK_CMD" ]; then
-    "$SHELLCHECK_CMD" -x "${shell_files[@]}"
-fi
+"$SHELLCHECK_CMD" -x "${shell_files[@]}"

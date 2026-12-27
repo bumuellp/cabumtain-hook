@@ -18,21 +18,13 @@ Merge* | Revert* | "fixup!"* | "squash!"*)
 esac
 
 # Validate Conventional Commit format
-valid_format=0
-case "$first_line" in
-feat:\ * | fix:\ * | docs:\ * | chore:\ * | refactor:\ * | test:\ * | ci:\ * | build:\ * | perf:\ * | style:\ * | revert:\ *)
-    valid_format=1
-    ;;
-feat\(*\):\ * | fix\(*\):\ * | docs\(*\):\ * | chore\(*\):\ * | refactor\(*\):\ * | test\(*\):\ * | ci\(*\):\ * | build\(*\):\ * | perf\(*\):\ * | style\(*\):\ * | revert\(*\):\ *)
-    valid_format=1
-    ;;
-esac
-
-if [ "$valid_format" -ne 1 ]; then
+types="feat|fix|docs|chore|refactor|test|ci|build|perf|style|revert"
+if ! printf '%s\n' "$first_line" | grep -Eq "^($types)(\(.*\))?!?: "; then
     echo "" >&2
     echo "ERROR: Commit message rejected" >&2
     echo "Expected Conventional Commit format:" >&2
     echo "  <type>(<optional-scope>): <description>" >&2
+    echo "  <type>(<optional-scope>)!: <description> for breaking changes" >&2
     echo "" >&2
     echo "Allowed types:" >&2
     echo "  feat, fix, docs, chore, refactor, test, ci, build, perf, style, revert" >&2

@@ -24,6 +24,7 @@ cd "$(mktemp -d)" && git init -q . && echo x >leaked.txt && git add leaked.txt
         ("shell-tests.sh", "bats"),
         ("python-tests.sh", "pytest"),
         ("js-tests.sh", "npm"),
+        ("ansible-lint.sh", "ansible-galaxy"),
     ],
 )
 def test_commit_in_worktree_contains_only_staged_files(tmp_path, hook, tool):
@@ -31,6 +32,9 @@ def test_commit_in_worktree_contains_only_staged_files(tmp_path, hook, tool):
     stub.parent.mkdir()
     stub.write_text(LEAK)
     stub.chmod(0o755)
+    if tool == "ansible-galaxy":
+        for name in ("ansible-lint", "ansible-playbook"):
+            (stub.parent / name).symlink_to(stub)
     git_hook = tmp_path / "git-hooks" / "pre-commit"
     git_hook.parent.mkdir()
     git_hook.write_text(f"#!/bin/sh\nexec {HOOKS}/{hook}\n")
@@ -44,6 +48,8 @@ def test_commit_in_worktree_contains_only_staged_files(tmp_path, hook, tool):
         "STUB_RAN": str(tmp_path / "stub-ran"),
         "GIT_CONFIG_GLOBAL": os.devnull,
     }
+    if tool == "ansible-galaxy":
+        env["CABUMTAIN_AUTO_INSTALL"] = "true"
 
     def git(*args, cwd):
         identity = ["-c", "user.name=t", "-c", "user.email=t@example.com"]
@@ -59,6 +65,8 @@ def test_commit_in_worktree_contains_only_staged_files(tmp_path, hook, tool):
 
     (worktree / "tests").mkdir()
     (worktree / "node_modules").mkdir()
+    (worktree / "ansible").mkdir()
+    (worktree / "ansible" / "requirements.yml").write_text("---\n")
     (worktree / "tests" / "a.bats").write_text('@test "a" { true; }\n')
     (worktree / "package.json").write_text('{"scripts": {"test": "stub"}}\n')
     git("add", "tests", "package.json", cwd=worktree)

@@ -12,6 +12,11 @@ def test_manifest_exists():
     assert MANIFEST_FILE.is_file(), ".pre-commit-hooks.yaml must exist"
 
 
+def test_hooks_that_share_downloads_run_serially():
+    hooks = {hook["id"]: hook for hook in yaml.safe_load(MANIFEST_FILE.read_text(encoding="utf-8"))}
+    assert hooks["k8s-validate"].get("require_serial") is True
+
+
 def test_all_declared_hooks_valid():
     with open(MANIFEST_FILE, encoding="utf-8") as f:
         hooks = yaml.safe_load(f)
