@@ -22,6 +22,7 @@ Modular, production-grade Git and `pre-commit` hooks for linting, secrets scanni
 | **`tag-immutability-guard`** | `pre-push` | Prevents mutating or deleting existing remote SemVer release tags (`v*.*.*`). | `git`, bash |
 | **`act-integration-test`** | `pre-push`, `manual` | Runs local GitHub Actions workflow integration tests with `act` before push. | `act` (or `gh act`), Docker |
 | **`tofu-fmt`** | `commit` | Formats OpenTofu & Terraform files using `tofu fmt` (or `terraform fmt`). | `tofu` / `terraform` |
+| **`packer-lint`** | `commit` | Formats Packer files with `packer fmt` and checks the syntax of each changed template folder with `packer validate -syntax-only`. | `packer` |
 | **`js-lint`** | `commit` | Lints JavaScript & TypeScript files and the script blocks of Svelte, Astro & Vue components using Oxlint (auto-enables `--type-aware` if `oxlint-tsgolint` is installed). | `oxlint` |
 | **`ts-typecheck`** | `commit` | Runs the npm `typecheck` script (e.g. `astro check`, `tsc --noEmit`) or falls back to local `tsc --noEmit` for each npm project with changed files. Override the script name with `TS_TYPECHECK_SCRIPT`. | `npm`, project `node_modules` |
 | **`js-tests`** | `commit` | Runs the npm `test` script (e.g. `vitest run`) for each npm project with changed files; stdin is detached so watch-mode runners exit. Override with `JS_TESTS_SCRIPT`. | `npm`, project `node_modules` |
@@ -101,9 +102,17 @@ roles:
 
 The hook looks for `requirements.yml` in the repository root and in `ansible/`, and in the subfolders `collections/` and `roles/` of both. In CI (`CI=true`) or with `CABUMTAIN_AUTO_INSTALL=true`, it installs them before the checks. Otherwise it changes nothing on your machine and only prints the install command when a syntax check fails.
 
+### Packer Projects (`packer-lint`)
+
+`packer-lint` needs no plugins, credentials or variable values, so it runs before each commit. It finds broken syntax, unknown blocks and duplicate definitions, but no misspelled variables or wrong plugin settings. For those, run the full check in CI:
+
+```bash
+packer init . && packer validate .
+```
+
 ### Missing Tools
 
-In CI (`CI=true`) or with `CABUMTAIN_AUTO_INSTALL=true`, the hooks install missing tools with [mise](https://mise.jdx.dev), in the versions from this repository's [`mise.toml`](mise.toml). Otherwise `ansible-lint`, `shell-lint` and `tofu-fmt` fail when a tool is missing and print the install command. A skipped check would look like a passed one, because `pre-commit` hides the output of hooks that pass.
+In CI (`CI=true`) or with `CABUMTAIN_AUTO_INSTALL=true`, the hooks install missing tools with [mise](https://mise.jdx.dev), in the versions from this repository's [`mise.toml`](mise.toml). Otherwise `ansible-lint`, `packer-lint`, `shell-lint` and `tofu-fmt` fail when a tool is missing and print the install command. A skipped check would look like a passed one, because `pre-commit` hides the output of hooks that pass.
 
 ### Installation
 

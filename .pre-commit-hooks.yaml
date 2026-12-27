@@ -126,6 +126,14 @@
   language: script
   files: \.(tf|tofu|tfvars)$
 
+- id: packer-lint
+  name: Packer Format & Syntax (packer fmt & validate)
+  description: Formats Packer files and checks the syntax of changed template folders, without plugins or variable values.
+  entry: hooks/packer-lint.sh
+  language: script
+  require_serial: true
+  files: \.(pkr\.(hcl|json)|pkrvars\.hcl)$
+
 - id: rust-lint
   name: Rust Format & Lint (cargo fmt & clippy)
   description: Checks Rust code formatting with cargo fmt --check and lints with cargo clippy.
