@@ -23,6 +23,8 @@ def test_commit_msg_hook_exists():
         "test: add unit test suite",
         "perf: optimize image build caching",
         "ci(deploy): update release workflow",
+        "feat!: drop support for old variable names",
+        "feat(roles)!: rename all variables",
         "Merge branch 'main' into feat/migration",
         'Revert "feat: experimental feature"',
         "fixup! fix(ci): resolve image tagging error",
@@ -42,6 +44,10 @@ def test_valid_commit_messages_pass(tmp_path, msg):
     [
         ("fixed bug in deployment", "Expected Conventional Commit format"),
         ("WIP: working on stuff", "Expected Conventional Commit format"),
+        ("feat!!: too many marks", "Expected Conventional Commit format"),
+        ("feat!(roles): mark before the scope", "Expected Conventional Commit format"),
+        ("feat(roles)! missing colon", "Expected Conventional Commit format"),
+        ("feat:no space", "Expected Conventional Commit format"),
         ("Update README.md", "Expected Conventional Commit format"),
         ("", "Commit message rejected"),
         (

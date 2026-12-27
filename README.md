@@ -8,7 +8,7 @@ Modular, production-grade Git and `pre-commit` hooks for linting, secrets scanni
 
 | Hook ID | Stage | Description | Required Tools |
 | :--- | :--- | :--- | :--- |
-| **`commit-msg`** | `commit-msg` | Validates Conventional Commit header (`feat`, `fix`, `docs`, etc. max 72 chars). | POSIX shell |
+| **`commit-msg`** | `commit-msg` | Validates Conventional Commit header (`feat`, `fix`, `docs`, etc. max 72 chars), with `!` for breaking changes like `feat!:`. | POSIX shell |
 | **`secret-scan`** | `commit` | TruffleHog credential & secrets scanner (offline local / verified CI). | `trufflehog` |
 | **`shell-lint`** | `commit` | Autoformats with `shfmt` and lints with `shellcheck`. | `shfmt`, `shellcheck` |
 | **`shell-tests`** | `commit` | Runs Bats (`.bats`) shell unit tests if `tests/` or `test/` contains `.bats` files. | `bats` (auto-bootstrapped) |
