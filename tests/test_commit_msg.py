@@ -49,6 +49,7 @@ def test_valid_commit_messages_pass(tmp_path, msg):
         ("feat(roles)! missing colon", "Expected Conventional Commit format"),
         ("feat:no space", "Expected Conventional Commit format"),
         ("Update README.md", "Expected Conventional Commit format"),
+        ("-feat: leading dash", "Expected Conventional Commit format"),
         ("", "Commit message rejected"),
         (
             "feat(super-long-scope-name): this commit subject is way too long and significantly exceeds seventy two characters limit",

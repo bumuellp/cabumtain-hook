@@ -78,3 +78,23 @@ def test_docker_lint_filename_with_spaces(tmp_path):
     )
     assert result.returncode == 0
     assert "Hadolint" in result.stdout
+
+
+def test_docker_lint_detects_from_header_without_dockerfile_name(tmp_path):
+    df = tmp_path / "Containerfile"
+    # Exceed the 64KB pipe buffer after line 1 so a pipe into grep -Eq would race under pipefail.
+    df.write_text(
+        "FROM debian:bookworm-slim\n"
+        + "# "
+        + "a" * 100_000
+        + "\n"
+        + 'USER 1000:1000\nCMD ["echo", "hello"]\n'
+    )
+    result = subprocess.run(
+        [str(DOCKER_LINT_SCRIPT), str(df)],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0
+    assert "Hadolint" in result.stdout

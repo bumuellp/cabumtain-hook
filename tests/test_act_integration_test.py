@@ -1,6 +1,7 @@
 """Unit tests for act-integration-test.sh hook failure modes and guards."""
 
 import os
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -155,3 +156,59 @@ exit 0
     )
     assert res.returncode == 0
     assert "ACT_ARGS: -W .github/workflows/custom.yml -j my-job" in log_file.read_text()
+
+
+def test_act_discovers_gh_act_extension_without_pipefail_race(tmp_path):
+    """Discovery via gh extension list must succeed even when output exceeds the pipe buffer."""
+    mock_bin = tmp_path / "bin"
+    mock_bin.mkdir()
+    for tool in ["bash", "grep", "cat"]:
+        path = shutil.which(tool)
+        assert path is not None, f"{tool} must be available"
+        os.symlink(path, mock_bin / tool)
+
+    ext_list = tmp_path / "extensions.txt"
+    extra_lines = "".join(
+        f"gh ext-{i:04d}\texample/extension-{i:04d}\tv1.0.0\n" for i in range(3200)
+    )
+    ext_list.write_text("gh act\tnektos/gh-act\tv1.0.0\n" + extra_lines)
+
+    mock_gh = mock_bin / "gh"
+    mock_gh.write_text(f'#!/bin/sh\ncat "{ext_list}"\n')
+    mock_gh.chmod(0o755)
+
+    # Stop cleanly at the Docker check once tool discovery succeeds.
+    mock_docker = mock_bin / "docker"
+    mock_docker.write_text("#!/bin/sh\nexit 1\n")
+    mock_docker.chmod(0o755)
+
+    env = {"GITHUB_ACTIONS": "false", "PATH": str(mock_bin)}
+    res = subprocess.run(
+        ["bash", str(HOOK_PATH)], capture_output=True, text=True, check=False, env=env, cwd=tmp_path
+    )
+    assert res.returncode == 1
+    assert "Docker daemon is not running or inaccessible" in res.stderr
+
+
+def test_act_fails_when_gh_has_no_act_extension(tmp_path):
+    """Hook must fail when gh is installed without the nektos/gh-act extension."""
+    mock_bin = tmp_path / "bin"
+    mock_bin.mkdir()
+    for tool in ["bash", "grep", "cat"]:
+        path = shutil.which(tool)
+        assert path is not None, f"{tool} must be available"
+        os.symlink(path, mock_bin / tool)
+
+    ext_list = tmp_path / "extensions.txt"
+    ext_list.write_text("gh other\texample/other\tv1.0.0\n")
+
+    mock_gh = mock_bin / "gh"
+    mock_gh.write_text(f'#!/bin/sh\ncat "{ext_list}"\n')
+    mock_gh.chmod(0o755)
+
+    env = {"GITHUB_ACTIONS": "false", "PATH": str(mock_bin)}
+    res = subprocess.run(
+        ["bash", str(HOOK_PATH)], capture_output=True, text=True, check=False, env=env, cwd=tmp_path
+    )
+    assert res.returncode == 1
+    assert "act' is required for pre-push integration testing" in res.stderr
