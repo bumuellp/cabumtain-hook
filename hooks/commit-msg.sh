@@ -19,7 +19,7 @@ esac
 
 # Validate Conventional Commit format
 types="feat|fix|docs|chore|refactor|test|ci|build|perf|style|revert"
-if ! printf '%s\n' "$first_line" | grep -Eq "^($types)(\(.*\))?!?: "; then
+if ! grep -Eq "^($types)(\(.*\))?!?: " <<<"$first_line"; then
     echo "" >&2
     echo "ERROR: Commit message rejected" >&2
     echo "Expected Conventional Commit format:" >&2

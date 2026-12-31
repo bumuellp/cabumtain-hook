@@ -17,7 +17,7 @@ is_dockerfile() {
     Dockerfile* | *.dockerfile | *Dockerfile) return 0 ;;
     esac
 
-    if [ -f "$file_path" ] && head -n 5 "$file_path" 2>/dev/null | grep -Eq '^[[:space:]]*FROM[[:space:]]+'; then
+    if [ -f "$file_path" ] && grep -Eq '^[[:space:]]*FROM[[:space:]]+' < <(head -n 5 "$file_path" 2>/dev/null); then
         return 0
     fi
     return 1

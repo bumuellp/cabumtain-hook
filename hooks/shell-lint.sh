@@ -13,7 +13,7 @@ is_shell_script() {
     *.sh | *.bash) return 0 ;;
     esac
 
-    if [ -f "$file_path" ] && head -n 1 "$file_path" 2>/dev/null | grep -Eq '^#!.*/(env +)?(ba)?sh'; then
+    if [ -f "$file_path" ] && grep -Eq '^#!.*/(env +)?(ba)?sh' < <(head -n 1 "$file_path" 2>/dev/null); then
         return 0
     fi
     return 1

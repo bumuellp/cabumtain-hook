@@ -14,7 +14,7 @@ fi
 ACT_CMD=""
 if command -v act >/dev/null 2>&1; then
     ACT_CMD="act"
-elif command -v gh >/dev/null 2>&1 && gh extension list 2>/dev/null | grep -q "nektos/gh-act"; then
+elif command -v gh >/dev/null 2>&1 && grep -q "nektos/gh-act" < <(gh extension list 2>/dev/null); then
     ACT_CMD="gh act"
 else
     echo "❌ [act-integration-test] Failed: 'act' is required for pre-push integration testing." >&2
