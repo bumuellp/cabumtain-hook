@@ -212,3 +212,28 @@ def test_act_fails_when_gh_has_no_act_extension(tmp_path):
     )
     assert res.returncode == 1
     assert "act' is required for pre-push integration testing" in res.stderr
+
+
+def test_act_runs_as_extension_of_gh(tmp_path):
+    """Without act itself, the hook must run it as an extension of the GitHub CLI."""
+    mock_bin = tmp_path / "bin"
+    mock_bin.mkdir()
+    for name in ("bash", "sh", "grep"):
+        (mock_bin / name).symlink_to(shutil.which(name))
+    for name, text in {
+        "docker": "exit 0",
+        "gh": '[ "$1" = extension ] && echo "gh act nektos/gh-act" || echo "ran: $*"',
+    }.items():
+        (mock_bin / name).write_text(f"#!/bin/sh\n{text}\n")
+        (mock_bin / name).chmod(0o755)
+
+    res = subprocess.run(
+        ["bash", str(HOOK_PATH), "-W", "my.yml"],
+        capture_output=True,
+        text=True,
+        check=False,
+        env={"PATH": str(mock_bin)},
+        cwd=tmp_path,
+    )
+    assert res.returncode == 0, res.stderr
+    assert "ran: act -W my.yml" in res.stdout

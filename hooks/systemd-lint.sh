@@ -12,6 +12,10 @@ case "${1:-}" in
     threshold="${1#*=}"
     shift
     ;;
+--*)
+    log_error "systemd-lint doesn't know '$1', only --threshold=NUMBER"
+    exit 1
+    ;;
 esac
 
 units=()
@@ -19,7 +23,7 @@ services=()
 
 # D-Bus and Avahi also use files that end with .service
 is_unit() {
-    grep -Eq '^\[(Unit|Install|Service|Socket|Timer|Path|Mount|Automount|Swap|Slice|Scope)\]' "$1"
+    ! grep -Eq '^(\[D-BUS Service\]|[[:space:]]*<)' "$1"
 }
 
 while IFS= read -r -d '' file_path; do
@@ -27,6 +31,9 @@ while IFS= read -r -d '' file_path; do
     case "$file_path" in
     *.service | *.socket | *.timer | *.path | *.mount | *.automount | *.swap | *.target | *.slice | *.scope) ;;
     *) continue ;;
+    esac
+    case "$file_path" in
+    -*) file_path="./$file_path" ;; # otherwise, tools would take the name for an option
     esac
     is_unit "$file_path" || continue
     units+=("$file_path")
@@ -52,14 +59,16 @@ status=0
 
 # The programs of a unit are on the server and not here, so this is no problem
 missing_program=': Command .* is not executable: No such file or directory$'
-if ! output="$("$ANALYZE_CMD" verify --man=no --recursive-errors=no "${units[@]}" 2>&1)"; then
+# One by one, because of several units with the same file name, systemd only checks the first
+for unit in "${units[@]}"; do
+    output="$("$ANALYZE_CMD" verify --man=no --recursive-errors=no "$unit" 2>&1)" && continue
     problems="$(printf '%s\n' "$output" | grep -Ev "$missing_program" || true)"
     if [ -n "$problems" ] || [ -z "$output" ]; then
-        log_error "systemd units are invalid:"
+        log_error "'$unit' is invalid:"
         printf '%s\n' "$problems" >&2
         status=1
     fi
-fi
+done
 
 if [ -n "$threshold" ]; then
     for service in "${services[@]}"; do
