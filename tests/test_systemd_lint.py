@@ -63,6 +63,26 @@ def test_finds_mistakes(lint, unit, expected):
 
 
 @needs_systemd
+@pytest.mark.parametrize("name", ["b/a.service", "-.slice", "-a/b.service"])
+def test_checks_every_file(lint, name):
+    res = lint({"a/a.service": SERVICE, name: "[Unit]\nDescripton=x\n" + SERVICE})
+    assert res.returncode == 1
+    assert "Descripton" in res.stderr
+
+
+@needs_systemd
+def test_finds_misspelled_sections(lint):
+    res = lint({"a.service": "[service]\nExecStart=/bin/true\n"})
+    assert res.returncode == 1
+
+
+def test_refuses_unknown_options(lint):
+    res = lint({"a.service": SERVICE}, "--threshold", "20")
+    assert res.returncode == 1
+    assert "--threshold=NUMBER" in res.stderr
+
+
+@needs_systemd
 def test_finds_programs_that_cannot_be_started(lint, tmp_path):
     (tmp_path / "run").write_text("")
     res = lint({"a.service": f"[Service]\nExecStart={tmp_path}/run\n"})

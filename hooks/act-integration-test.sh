@@ -11,11 +11,11 @@ if [ "${GITHUB_ACTIONS:-false}" = "true" ]; then
 fi
 
 # 2. Tool Discovery: Detect native act binary or gh act extension
-ACT_CMD=""
+ACT_CMD=()
 if command -v act >/dev/null 2>&1; then
-    ACT_CMD="act"
+    ACT_CMD=(act)
 elif command -v gh >/dev/null 2>&1 && grep -q "nektos/gh-act" < <(gh extension list 2>/dev/null); then
-    ACT_CMD="gh act"
+    ACT_CMD=(gh act)
 else
     echo "❌ [act-integration-test] Failed: 'act' is required for pre-push integration testing." >&2
     echo "Install native act via: curl -s https://raw.githubusercontent.com/nektos/act/master/install.sh | bash" >&2
@@ -32,7 +32,7 @@ fi
 # 4. Passthrough arguments if provided via pre-commit args
 if [ "$#" -gt 0 ]; then
     echo "=== Running act with custom arguments: $* ==="
-    exec "$ACT_CMD" "$@"
+    exec "${ACT_CMD[@]}" "$@"
 fi
 
 # 5. Workflow Resolution: Check ACT_WORKFLOW or discover integration test workflows
@@ -63,5 +63,5 @@ else
     fi
 fi
 
-echo "=== Running Integration Tests via $ACT_CMD (${WORKFLOW_TARGET[*]}) ==="
-exec "$ACT_CMD" "${WORKFLOW_TARGET[@]}"
+echo "=== Running Integration Tests via ${ACT_CMD[*]} (${WORKFLOW_TARGET[*]}) ==="
+exec "${ACT_CMD[@]}" "${WORKFLOW_TARGET[@]}"
