@@ -134,6 +134,13 @@
   require_serial: true
   files: \.(pkr\.(hcl|json)|pkrvars\.hcl)$
 
+- id: systemd-lint
+  name: Systemd Units (systemd-analyze)
+  description: Finds mistakes in systemd units with systemd-analyze verify and, with --threshold, services with too little protection.
+  entry: hooks/systemd-lint.sh
+  language: script
+  files: \.(service|socket|timer|path|mount|automount|swap|target|slice|scope)$
+
 - id: rust-lint
   name: Rust Format & Lint (cargo fmt & clippy)
   description: Checks Rust code formatting with cargo fmt --check and lints with cargo clippy.
