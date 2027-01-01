@@ -23,6 +23,7 @@ Modular, production-grade Git and `pre-commit` hooks for linting, secrets scanni
 | **`act-integration-test`** | `pre-push`, `manual` | Runs local GitHub Actions workflow integration tests with `act` before push. | `act` (or `gh act`), Docker |
 | **`tofu-fmt`** | `commit` | Formats OpenTofu & Terraform files using `tofu fmt` (or `terraform fmt`). | `tofu` / `terraform` |
 | **`packer-lint`** | `commit` | Formats Packer files with `packer fmt` and checks the syntax of each changed template folder with `packer validate -syntax-only`. | `packer` |
+| **`systemd-lint`** | `commit` | Finds mistakes in systemd units with `systemd-analyze verify`, and with `--threshold` also services with too little protection. | `systemd-analyze` (systemd 250 or newer) |
 | **`js-lint`** | `commit` | Lints JavaScript & TypeScript files and the script blocks of Svelte, Astro & Vue components using Oxlint (auto-enables `--type-aware` if `oxlint-tsgolint` is installed). | `oxlint` |
 | **`ts-typecheck`** | `commit` | Runs the npm `typecheck` script (e.g. `astro check`, `tsc --noEmit`) or falls back to local `tsc --noEmit` for each npm project with changed files. Override the script name with `TS_TYPECHECK_SCRIPT`. | `npm`, project `node_modules` |
 | **`js-tests`** | `commit` | Runs the npm `test` script (e.g. `vitest run`) for each npm project with changed files; stdin is detached so watch-mode runners exit. Override with `JS_TESTS_SCRIPT`. | `npm`, project `node_modules` |
@@ -109,6 +110,23 @@ The hook looks for `requirements.yml` in the repository root and in `ansible/`, 
 ```bash
 packer init . && packer validate .
 ```
+
+### Systemd Units (`systemd-lint`)
+
+systemd ignores unknown settings and wrong values, so a typo can switch off a protection without an error. `systemd-lint` finds that. It doesn't complain about programs that are not installed on your computer.
+
+With `--threshold`, it also rates services with `systemd-analyze security --offline=true` and fails if one is less protected than allowed. The number is the exposure times ten, so `20` allows up to 2.0 of 10. Services differ a lot, so use the hook twice and choose the services with `files`:
+
+```yaml
+      - id: systemd-lint
+      - id: systemd-lint
+        name: Protection of my-app
+        args: [--threshold=20]
+        files: ^deploy/my-app\.service$
+```
+
+- **Templates** such as `.service.j2` or `.timer.tftpl` and units inside other files are not checked, because they are only complete once they are filled in. Run `systemd-analyze verify` on the result, for example in the test that creates them.
+- **Without systemd,** for example on macOS, the hook only prints a warning. In CI it fails.
 
 ### Missing Tools
 

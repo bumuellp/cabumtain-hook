@@ -41,7 +41,7 @@ def test_fails_in_a_collection_without_ansible_lint(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "hook", ["shell-lint.sh", "tofu-fmt.sh", "packer-lint.sh", "ansible-lint.sh"]
+    "hook", ["shell-lint.sh", "tofu-fmt.sh", "packer-lint.sh", "ansible-lint.sh", "systemd-lint.sh"]
 )
 def test_needs_no_tools_when_there_is_nothing_to_check(tmp_path, hook):
     assert _run(tmp_path, [hook], []).returncode == 0
